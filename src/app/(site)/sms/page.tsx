@@ -12,13 +12,11 @@ export default function Sms() {
       <h2 className="mt-8 font-serif text-2xl">What we send</h2>
       <ul className="list-disc pl-6">
         <li><strong>Clients:</strong> booking confirmations, shoot-day reminders, schedule changes, and notices that your photos or videos are ready.</li>
-        <li><strong>Our contracted photographers and videographers:</strong> shoot offers and assignments, schedule updates and file-delivery reminders.</li>
       </ul>
       <p>We do not send marketing texts, and we never sell or share your mobile number or SMS consent with third parties or affiliates for their marketing.</p>
       <h2 className="mt-8 font-serif text-2xl">How you opt in</h2>
       <ul className="list-disc pl-6">
         <li><strong>Booking on macrosnaps.com:</strong> on the booking form at <Link className="underline" href="/book">macrosnaps.com/book</Link>, under &ldquo;Your details&rdquo;, you can tick an optional, unchecked-by-default box: &ldquo;Yes, text me. I agree to receive automated text messages from MacroSnaps (MacroHype LLC) about booking confirmations, shoot reminders, schedule updates and delivery notices at the mobile number above. Consent is not a condition of purchase. Message frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help.&rdquo;</li>
-        <li><strong>Crew:</strong> photographers and videographers opt in with the same kind of optional checkbox on our application form at <Link className="underline" href="/careers">macrosnaps.com/careers</Link> and in their staff portal profile.</li>
         <li><strong>By text:</strong> texting START or YES to our number.</li>
       </ul>
       <h2 className="mt-8 font-serif text-2xl">Frequency, cost and help</h2>
