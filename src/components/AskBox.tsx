@@ -7,7 +7,6 @@ import { usePathname } from "next/navigation";
 const EXAMPLES = [
   "I need a conference photographer for my event in San Francisco",
   "Videographer for our 2-day summit in New York City",
-  "Photos of our dishes for the new menu at our restaurant in Chicago",
   "Indian wedding photography in Edison, NJ",
   "Corporate holiday party photographer in Washington, DC",
   "Video ads for our dental practice in Houston",
