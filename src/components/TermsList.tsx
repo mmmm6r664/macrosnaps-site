@@ -1,21 +1,5 @@
 import { TERMS, TERMS_INTRO, TERMS_CONTACT } from "@/lib/terms";
 
-// Renders **bold** segments; the terms text is plain strings, not markdown.
-function Rich({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
-  return (
-    <>
-      {parts.map((part, i) =>
-        part.startsWith("**") && part.endsWith("**") ? (
-          <strong key={i}>{part.slice(2, -2)}</strong>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
-
 export default function TermsList({ compact = false }: { compact?: boolean }) {
   return (
     <div className={compact ? "space-y-4 text-sm leading-relaxed" : "space-y-6"}>
@@ -29,7 +13,7 @@ export default function TermsList({ compact = false }: { compact?: boolean }) {
                 key={j}
                 className={`${compact ? "mt-1 text-muted" : "mt-2"} ${para.startsWith("•") ? "pl-4" : ""}`}
               >
-                <Rich text={para} />
+                {para}
               </p>
             ))}
           </li>

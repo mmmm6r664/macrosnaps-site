@@ -19,7 +19,7 @@ export const TERMS: { title: string; body: string[] }[] = [
       "Bookings are confirmed upon acceptance of these terms, confirmation by MacroSnaps and receipt of the required payment. All booked coverage hours are consecutive. Client delays, late arrivals or interruptions do not extend the scheduled coverage period.",
       "MacroSnaps provides a complimentary grace period of five (5) minutes beyond the scheduled end time. Additional coverage requested or authorized by the Client exceeding this grace period shall be billed in additional hourly increments at the applicable rates disclosed at booking.",
       "Additional coverage may be authorized verbally or in writing by the Client or their designated representative. MacroSnaps may verify coverage times through original photograph and video timestamps, digital metadata and other service records.",
-      "**Photographs, videos and other materials captured beyond the five-minute grace period shall not be delivered until applicable authorized overtime charges have been paid in full.**",
+      "Photographs, videos and other materials captured beyond the five-minute grace period shall not be delivered until applicable authorized overtime charges have been paid in full.",
       "Materials captured during the paid coverage period and complimentary grace period remain eligible for delivery, subject to applicable payment terms.",
       "Physical prints and additional services are not included unless specified in the booking.",
     ],
@@ -27,7 +27,7 @@ export const TERMS: { title: string; body: string[] }[] = [
   {
     title: "Cancellation, Rescheduling & Refunds",
     body: [
-      "**All booking fees, retainers and payments are non-refundable in the event of a Client-initiated cancellation, to the maximum extent permitted by applicable law.**",
+      "All booking fees, retainers and payments are non-refundable in the event of a Client-initiated cancellation, to the maximum extent permitted by applicable law.",
       "Client cancellations, personal emergencies, scheduling conflicts, event cancellations and no-shows do not qualify for refunds, credits or complimentary rescheduling, except where legally required.",
       "Rescheduling is subject to availability, approval and applicable charges.",
       "Dissatisfaction based solely on artistic preferences or circumstances beyond MacroSnaps' reasonable control does not qualify for a refund.",
@@ -96,18 +96,18 @@ export const TERMS: { title: string; body: string[] }[] = [
   {
     title: "Virtual Staging, Floor Plans & Matterport",
     body: [
-      "**Virtual staging:** The Client is responsible for complying with applicable MLS, advertising and disclosure requirements and shall not use digitally altered images to misrepresent a property's condition or permanent features. MacroSnaps reserves the right to decline misleading alterations.",
-      "**Floor plans:** Measurements and square footage estimates are approximate and intended for marketing purposes. They are not certified surveys, architectural drawings or engineering documents. The Client is responsible for independently verifying measurements where accuracy is legally or commercially required.",
-      "**Matterport:** Hosting periods and applicable fees shall follow the booking terms. Permanent hosting is not guaranteed. Tours may be archived or deactivated upon expiration or nonpayment. Renewal, reactivation, transfers and additional processing may incur agreed charges.",
+      "Virtual staging: The Client is responsible for complying with applicable MLS, advertising and disclosure requirements and shall not use digitally altered images to misrepresent a property's condition or permanent features. MacroSnaps reserves the right to decline misleading alterations.",
+      "Floor plans: Measurements and square footage estimates are approximate and intended for marketing purposes. They are not certified surveys, architectural drawings or engineering documents. The Client is responsible for independently verifying measurements where accuracy is legally or commercially required.",
+      "Matterport: Hosting periods and applicable fees shall follow the booking terms. Permanent hosting is not guaranteed. Tours may be archived or deactivated upon expiration or nonpayment. Renewal, reactivation, transfers and additional processing may incur agreed charges.",
       "The Client is responsible for identifying sensitive areas, belongings or personal information that should not appear in property scans.",
     ],
   },
   {
     title: "Drone, Digital Photo Booth & Live Streaming Services",
     body: [
-      "**Drone services:** MacroSnaps shall conduct aerial operations in accordance with applicable FAA regulations and legal requirements. Operations are subject to airspace restrictions, weather and safety conditions. MacroSnaps may postpone or modify operations where necessary for lawful and safe performance.",
-      "**Photo booths:** Standard photo booths are tablet-based and provide digital photographs. Physical prints, props, backdrops and attendants are included only where specified. The Client shall provide adequate space, power and connectivity where required.",
-      "**Live streaming:** Streaming quality and availability depend on internet connectivity, venue infrastructure, electrical power and third-party platforms. Uninterrupted broadcasting is not guaranteed where affected by circumstances beyond MacroSnaps' reasonable control. Local recordings and backup connections are included only where specified.",
+      "Drone services: MacroSnaps shall conduct aerial operations in accordance with applicable FAA regulations and legal requirements. Operations are subject to airspace restrictions, weather and safety conditions. MacroSnaps may postpone or modify operations where necessary for lawful and safe performance.",
+      "Photo booths: Standard photo booths are tablet-based and provide digital photographs. Physical prints, props, backdrops and attendants are included only where specified. The Client shall provide adequate space, power and connectivity where required.",
+      "Live streaming: Streaming quality and availability depend on internet connectivity, venue infrastructure, electrical power and third-party platforms. Uninterrupted broadcasting is not guaranteed where affected by circumstances beyond MacroSnaps' reasonable control. Local recordings and backup connections are included only where specified.",
       "The Client is responsible for applicable broadcast permissions and rights relating to music, presentations and other content under the Client's control.",
     ],
   },
@@ -133,7 +133,7 @@ export const TERMS: { title: string; body: string[] }[] = [
   {
     title: "Limitation of Liability",
     body: [
-      "**To the maximum extent permitted by applicable law, the total aggregate liability of MacroSnaps, its owners, representatives and team members for economic losses arising from a booking, including partial or complete contractual nonperformance, shall not exceed the total service fees paid or payable for the affected booking.**",
+      "To the maximum extent permitted by applicable law, the total aggregate liability of MacroSnaps, its owners, representatives and team members for economic losses arising from a booking, including partial or complete contractual nonperformance, shall not exceed the total service fees paid or payable for the affected booking.",
       "To the extent legally permissible, MacroSnaps shall not be liable for indirect, incidental, consequential, special or punitive damages arising solely from contractual nonperformance, including:",
       "• Lost income, profits or business opportunities;",
       "• Emotional distress, disappointment or inconvenience;",
