@@ -1,7 +1,7 @@
 // Client satisfaction survey (replaces the old Google Form): sent after delivery, with a reminder,
 // a Google review invitation for happy clients and an optional tip for the crew.
 import "server-only";
-import { q } from "@/lib/db";
+import { db, q } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import { signRef, verifyRef } from "@/lib/automations";
 import { layout, p, small, button, esc, ORIGIN } from "@/lib/emailTemplate";
@@ -37,11 +37,15 @@ async function liveCrew(bookingId: number): Promise<CrewMember[]> {
 export async function getSurvey(id: number) {
   const s = (await q<Survey[]>`select id, booking_id, order_id, name, email, phone, event, event_date::text, location, services, crew, sent_at, reminded_at,
     submitted_at, answers, avg_rating::text, recommend, review_invited_at, tip_cents, tip_paid_at, created_at from surveys where id = ${id}`)[0] ?? null;
-  if (!s || !s.booking_id) return s;
+  if (!s) return s;
+  // Older rows can hold the crew list as text; always read it as a list.
+  const raw = s.crew as unknown;
+  s.crew = Array.isArray(raw) ? (raw as CrewMember[]) : typeof raw === "string" ? (JSON.parse(raw) as CrewMember[]) : [];
+  if (!s.booking_id) return s;
   // Sync the crew list with the booking's current crew (people added after delivery show up too).
   const crew = await liveCrew(s.booking_id);
   if (crew.length && JSON.stringify(crew) !== JSON.stringify(s.crew)) {
-    await q`update surveys set crew = ${JSON.stringify(crew)}::jsonb where id = ${id}`;
+    await q`update surveys set crew = ${(await db()).json(crew)} where id = ${id}`;
     s.crew = crew;
   }
   return s;
@@ -59,7 +63,7 @@ export async function createSurvey(o: { bookingId?: number | null; orderId?: num
       .map((r) => ({ user_id: r.user_id, name: r.name, role: (r.roles ?? []).includes("Videographer") && !(r.roles ?? []).includes("Photographer") ? "Videographer" : "Photographer" }));
   }
   const [r] = await q<{ id: number }[]>`insert into surveys (booking_id, order_id, name, email, phone, event, event_date, location, services, crew)
-    values (${o.bookingId ?? null}, ${o.orderId ?? null}, ${o.name}, ${o.email.toLowerCase()}, ${o.phone ?? null}, ${o.event ?? ""}, ${o.eventDate || null}, ${o.location ?? ""}, ${o.services ?? ""}, ${JSON.stringify(crew)}::jsonb)
+    values (${o.bookingId ?? null}, ${o.orderId ?? null}, ${o.name}, ${o.email.toLowerCase()}, ${o.phone ?? null}, ${o.event ?? ""}, ${o.eventDate || null}, ${o.location ?? ""}, ${o.services ?? ""}, ${(await db()).json(crew)})
     returning id`;
   return r.id;
 }

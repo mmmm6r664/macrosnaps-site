@@ -70,10 +70,9 @@ const TOOLS: Tool[] = [
       const { reserveSurveyForDelivery, surveyUrl } = await import("@/lib/surveys");
       const { sendMail } = await import("@/lib/mail");
       const url = `${ORIGIN}/account/orders/${b.ref}#gallery`;
-      const previews = (await q<{ url: string }[]>`select url from gallery_photos where gallery_id = ${gid} order by sort, id limit 3`).map((x) => x.url);
       const sid = await reserveSurveyForDelivery({ galleryId: gid, bookingId: b.id, name: b.customer_name, email: b.email, phone: b.phone, event: b.service_name, eventDate: b.first_date, city: b.city }).catch(() => null);
       const feedback = sid ? { url: surveyUrl(sid), tipUrl: `${surveyUrl(sid)}#tip` } : undefined;
-      const m = galleryReady(b.customer_name, b.service_name, url, b.email, previews, feedback);
+      const m = galleryReady(b.customer_name, b.service_name, url, b.email, feedback);
       const r = await sendMail({ to: b.email, subject: m.subject, html: m.html });
       return { ref: b.ref, published: true, emailed_to: b.email, email_sent: r.ok, feedback_form: !!sid };
     },
