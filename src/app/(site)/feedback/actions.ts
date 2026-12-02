@@ -4,9 +4,9 @@ import { q } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { sendMail } from "@/lib/mail";
 import { SITE } from "@/lib/site";
-import { ORIGIN } from "@/lib/emailTemplate";
+import { ORIGIN, p, esc } from "@/lib/emailTemplate";
 import { notifyAdmins } from "@/lib/notify";
-import { getSurvey, verifySurvey, surveyToken, reviewThanksEmail, reviewUrl, type Answers, type CrewRating } from "@/lib/surveys";
+import { getSurvey, verifySurvey, surveyToken, reviewThanksEmail, reviewUrl, emailCrewMember, type Answers, type CrewRating } from "@/lib/surveys";
 
 export type FState = { error?: string } | undefined;
 const t = (f: FormData, k: string, n = 300) => String(f.get(k) ?? "").replace(/[<>]/g, "").trim().slice(0, n);
@@ -43,6 +43,12 @@ export async function submitSurvey(_: FState, f: FormData): Promise<FState> {
     if ((await sendMail({ to: s.email, subject: m.subject, html: m.html })).ok) await q`update surveys set review_invited_at = now() where id = ${id}`;
   }
   const crewLine = crew.map((c) => `${c.name || c.role}: professionalism ${c.professionalism}/5, punctuality ${c.punctuality}/5`).join("; ");
+  for (const c of crew) {
+    if (!c.name) continue;
+    await emailCrewMember(s.crew, c.name, `New feedback from ${a.name}`,
+      p(`${esc(a.name)} rated you ${c.professionalism}/5 for professionalism and ${c.punctuality}/5 for punctuality at ${esc(s.event || "their event")}.`) +
+      (a.comments ? p(`Their comments: &ldquo;${esc(a.comments.slice(0, 600))}&rdquo;`) : ""));
+  }
   await notifyAdmins(`${happy ? "⭐" : "⚠️"} Feedback from ${a.name}: ${avg.toFixed(1)}/5`, `${s.event || "Event"}${s.event_date ? ` (${s.event_date})` : ""}. Booking ${a.booking}/5, editing ${a.editing}/5, quality ${a.quality}/5, recommend ${a.recommend}/5. ${crewLine}${a.comments ? `\n\n"${a.comments.slice(0, 600)}"` : ""}${happy ? "" : "\n\nLow rating: please follow up personally."}`, "/admin/feedback");
 
   if (a.tip === "Yes") {

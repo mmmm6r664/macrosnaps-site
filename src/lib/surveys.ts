@@ -118,13 +118,24 @@ export function reviewThanksEmail(name: string, reviewUrl: string, tipUrl: strin
 export const reviewUrl = async () => ((await getSetting("google_review_url")) || "").trim();
 
 /** Records a paid tip for one crew member (from the success redirect or the Stripe webhook). Each Stripe session is counted once. */
+/** Emails one crew member (matched by name on the survey) at their portal account. Returns true if sent. */
+export async function emailCrewMember(crew: unknown, name: string, subject: string, body: string) {
+  const list: CrewMember[] = Array.isArray(crew) ? (crew as CrewMember[]) : typeof crew === "string" ? (JSON.parse(crew) as CrewMember[]) : [];
+  const member = list.find((c) => c.name === name && c.user_id);
+  if (!member?.user_id) return false;
+  const [u] = await q<{ email: string | null }[]>`select email from users where id = ${member.user_id}`;
+  if (!u?.email) return false;
+  return (await sendMail({ to: u.email, subject, html: layout({ title: subject, body }) })).ok;
+}
+
 export async function recordTip(surveyId: number, sessionId: string, cents: number, crewName = "") {
   const crew = crewName.trim().slice(0, 120);
   const ins = await q<{ id: number }[]>`insert into survey_tips (survey_id, crew_name, amount_cents, session_id)
     values (${surveyId}, ${crew}, ${cents}, ${sessionId}) on conflict (session_id) do nothing returning id`;
   if (!ins.length) return false;
-  const [s] = await q<{ name: string }[]>`update surveys set tip_cents = coalesce(tip_cents, 0) + ${cents}, tip_paid_at = coalesce(tip_paid_at, now()), tip_session = ${sessionId} where id = ${surveyId} returning name`;
+  const [s] = await q<{ name: string; crew: unknown }[]>`update surveys set tip_cents = coalesce(tip_cents, 0) + ${cents}, tip_paid_at = coalesce(tip_paid_at, now()), tip_session = ${sessionId} where id = ${surveyId} returning name, crew`;
   await notifyAdmins(`💵 $${(cents / 100).toFixed(2)} tip from ${s?.name ?? "a client"}`, `For: ${crew || "their crew"}. Pay it out to the crew from Payouts.`, "/admin/feedback");
+  if (crew) await emailCrewMember(s?.crew, crew, `You received a $${(cents / 100).toFixed(2)} tip`, p(`${esc(s?.name ?? "A client")} left you a tip of $${(cents / 100).toFixed(2)} for your work at their event. 100% of tips go to you.`));
   return true;
 }
 

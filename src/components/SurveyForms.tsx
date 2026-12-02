@@ -11,14 +11,15 @@ const label = "mb-1.5 block text-xs font-semibold uppercase tracking-[.15em] tex
 const TIPS = [20, 50, 100];
 
 function Rating({ name, q, star = 0 }: { name: string; q: string; star?: number }) {
+  const [value, setValue] = useState(star);
   return (
     <fieldset className="sm:col-span-2">
       <legend className="mb-2 text-sm font-semibold">{q}</legend>
       <div className="flex gap-1" role="radiogroup">
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className="cursor-pointer" title={`${n} star${n > 1 ? "s" : ""}`}>
-            <input type="radio" name={name} value={n} required defaultChecked={star === n} className="peer sr-only" aria-label={`${n} star${n > 1 ? "s" : ""}`} />
-            <span aria-hidden="true" className="block text-4xl leading-none text-black/25 transition-colors peer-checked:text-[#ccba56] peer-focus-visible:ring-2 peer-focus-visible:ring-[#8a7a2b]">★</span>
+            <input type="radio" name={name} value={n} required checked={value === n} onChange={() => setValue(n)} className="sr-only" aria-label={`${n} star${n > 1 ? "s" : ""}`} />
+            <span aria-hidden="true" className={`block text-4xl leading-none transition-colors ${n <= value ? "text-[#ccba56]" : "text-black/25"}`}>★</span>
           </label>
         ))}
       </div>
