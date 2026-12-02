@@ -2,17 +2,12 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { PageHead, Empty } from "@/components/admin/ui";
+import { KbMarkdown } from "@/components/KbMarkdown";
 
 export const metadata = { title: "Knowledge base", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-/** Paragraph text with web addresses turned into links. */
-function Para({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
-  return <p className="whitespace-pre-wrap">{parts.map((p, i) => (/^https?:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all underline">{p}</a> : p))}</p>;
-}
-
-const ORDER = ["Before the Shoot", "During the Shoot", "After the Shoot"];
+const ORDER = ["Photography Guides", "Before the Shoot", "During the Shoot", "After the Shoot"];
 
 export default async function Knowledge() {
   const u = await requireStaff();
@@ -27,7 +22,7 @@ export default async function Knowledge() {
         <section key={c} className="mb-6"><h2 className="mb-2 font-serif text-2xl">{c}</h2>
           {rows.filter((r) => r.category === c).map((a) => (
             <details key={a.id} className="mb-2 rounded-lg border border-black/10 bg-white p-4"><summary className="cursor-pointer font-semibold">{a.title}</summary>
-              <div className="mt-3 space-y-3 text-sm leading-relaxed text-black/80">{a.body.split(/\n{2,}/).map((p, i) => <Para key={i} text={p} />)}</div>
+              <div className="mt-3 space-y-3 text-sm leading-relaxed text-black/80"><KbMarkdown body={a.body} /></div>
             </details>
           ))}
         </section>
