@@ -20,7 +20,6 @@ export function bookingConfirmed(b: BookingInfo): Email {
     html: layout({
       title: "Your booking is confirmed",
       preheader: `Your ${b.service.toLowerCase()} is confirmed. Here are your details and what happens next.`,
-      hero: IMG.hero,
       body:
         p(`Hi ${first(b.firstName)},`) +
         p(`Thank you for choosing MacroSnaps. Your payment has been received and your date is reserved. Your booking details are below.`) +
@@ -101,7 +100,6 @@ export function galleryReady(name: string, service: string, url: string, email: 
     html: layout({
       title: `Woohoo! ${headline}`,
       preheader: `Your ${edited} are ready to view and download.`,
-      hero: IMG.hero,
       body:
         p(`Hi ${first(name)},`) +
         p(`Woohoo! Your ${edited} are now ready in your private gallery. We can't wait for you to see them.`) +
@@ -196,7 +194,6 @@ export function abandoned2(a: Abandoned): Email {
     html: layout({
       title: "Secure your date",
       preheader: "We can't hold your date until the booking is paid. Here's your saved booking.",
-      hero: IMG.hero,
       body:
         p(`Hi ${first(a.firstName)},`) +
         p(`A brief reminder that your booking for <b>${esc(a.schedule)}</b> is not yet reserved. Our crews are in high demand, particularly on weekends and during conference season.`) +
@@ -237,7 +234,6 @@ export function nurture1(name: string, unsubUrl: string): Email {
     html: layout({
       title: "Welcome to MacroSnaps",
       preheader: "Thank you for joining us. Here is what to expect from MacroSnaps.",
-      hero: IMG.hero,
       body:
         p(`Hi ${first(name)},`) +
         p("Thank you for joining the MacroSnaps community. MacroSnaps is America&rsquo;s premier photography and videography company, serving clients in all 50 states, Washington, DC, Ontario and Quebec.") +
