@@ -82,8 +82,8 @@ export async function runDailyAutomations() {
     const sid = await createSurvey({ bookingId: g.bid, name: g.customer_name, email: g.email, phone: g.phone, event: g.service_name, eventDate: g.first_date, location: g.city ?? "", services: /video/i.test(g.service_name) ? "Videography" : "Photography" });
     if (await sendSurvey(sid)) out.feedback++;
   }
-  // One reminder 4 days later if the survey hasn't been answered.
-  const due = await q<{ id: number }[]>`select id from surveys where submitted_at is null and reminded_at is null and sent_at < now() - interval '4 days' and sent_at > now() - interval '30 days'`;
+  // One reminder 7 days after the survey was sent, if it still hasn't been answered.
+  const due = await q<{ id: number }[]>`select id from surveys where submitted_at is null and reminded_at is null and sent_at < now() - interval '7 days' and sent_at > now() - interval '30 days'`;
   for (const s of due) if (await sendSurvey(s.id, true)) out.feedback++;
   // Invoice payment reminders, 3 and 7 days after the invoice was emailed.
   const { runInvoiceReminders } = await import("@/lib/invoiceReminders");

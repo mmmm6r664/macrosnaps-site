@@ -86,31 +86,37 @@ export function stageUpdate(name: string, stageLabel: string, stageText: string,
 }
 
 export function galleryReady(name: string, service: string, url: string, email: string, feedback?: { url: string; tipUrl: string }): Email {
+  const hasPhotos = /photo/i.test(service);
+  const hasVideos = /video/i.test(service);
+  const kind = hasPhotos && hasVideos ? "pictures and videos" : hasVideos ? "videos" : "pictures";
+  const headline = hasPhotos && hasVideos ? "Your Pictures and Videos Are Ready!" : hasVideos ? "Your Videos Are Ready!" : "Your Pictures Are Ready!";
   const stars = feedback
     ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:8px auto 14px"><tr>${[1, 2, 3, 4, 5]
         .map((n) => `<td style="padding:0 4px"><a href="${esc(feedback.url)}&star=${n}" style="font-size:36px;line-height:1;color:#ccba56;text-decoration:none" aria-label="${n} star${n > 1 ? "s" : ""}">★</a></td>`)
         .join("")}</tr></table>`
     : "";
+  const edited = hasPhotos && hasVideos ? "edited and retouched pictures and edited videos" : hasVideos ? "edited videos" : "edited and retouched pictures";
   return {
-    subject: "Your MacroSnaps gallery is ready",
+    subject: `Woohoo! ${headline.replace("!", "")}`,
     html: layout({
-      title: "Your gallery is ready",
-      preheader: `Your photos from your ${service.toLowerCase()} are ready to view and download.`,
+      title: `Woohoo! ${headline}`,
+      preheader: `Your ${edited} are ready to view and download.`,
       hero: IMG.hero,
       body:
         p(`Hi ${first(name)},`) +
-        p(`Your edited and retouched photographs from your <b>${esc(service.toLowerCase())}</b> are now available in your private gallery.`) +
+        p(`Woohoo! Your ${edited} are now ready in your private gallery. We can't wait for you to see them.`) +
         button("View your gallery", url) +
-        small(`Sign in with ${esc(email)}. You can view every photo full-screen and download them. Galleries are kept online for 30 days, so please download your favorites soon.`) +
+        small(`Sign in with ${esc(email)} to view your ${kind} full-screen and download them. Galleries are kept online for 30 days, so please download your favorites soon.`) +
         (feedback
           ? divider() +
             h2("How did we do?") +
             p("Leave a star rating for your experience:") +
             stars +
             button("Share your feedback", feedback.url) +
-            p(`If you were especially happy with your crew, you can leave them a tip. 100% of tips go to your photographer or videographer.`) +
+            p("If you were especially happy with your crew, you can leave them a tip. 100% of tips go to your photographer or videographer.") +
             button("Tip your crew", feedback.tipUrl)
-          : ""),
+          : "") +
+        p("Thank you for your trust in MacroSnaps. It was a pleasure capturing your special moments."),
     }),
   };
 }

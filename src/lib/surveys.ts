@@ -72,14 +72,14 @@ function surveyEmail(s: Survey, reminder: boolean) {
   const url = surveyUrl(s.id);
   const what = s.event ? `your ${esc(s.event)}` : "your event";
   return {
-    subject: reminder ? "A quick reminder: how did we do?" : "How was your experience with MacroSnaps?",
+    subject: reminder ? "We'd still love to hear from you" : "How was your experience with MacroSnaps?",
     html: layout({
-      title: reminder ? "We'd still love your feedback" : "How did we do?",
-      preheader: "Two minutes to rate your photographer and your experience.",
+      title: reminder ? "You still haven't left your feedback" : "How did we do?",
+      preheader: "We'd love to hear from you. How did the shoot go?",
       body:
         p(`Hi ${first(s.name)},`) +
         p(reminder
-          ? `Just a gentle reminder: we'd really value a couple of minutes of your feedback on ${what}. It helps us keep our standards high and recognise the crew who looked after you.`
+          ? `You still haven't left your feedback on ${what}, and we'd love to hear from you. How did the shoot go? Your feedback really helps us improve our services.`
           : `Thank you for choosing MacroSnaps for ${what}. We hope you're enjoying your photos and video. Would you take two minutes to tell us how we did? You can rate your photographer or videographer, the booking process and the final quality.`) +
         button("Share your feedback", url) +
         p("If you were especially happy with your crew, the form also lets you leave them a tip. 100% of tips go to your photographer or videographer.") +
