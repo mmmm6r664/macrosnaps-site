@@ -1,4 +1,4 @@
-import { TERMS, TERMS_INTRO, TERMS_CONTACT } from "@/lib/terms";
+import { TERMS, TERMS_INTRO } from "@/lib/terms";
 
 export default function TermsList({ compact = false }: { compact?: boolean }) {
   return (
@@ -19,12 +19,6 @@ export default function TermsList({ compact = false }: { compact?: boolean }) {
           </li>
         ))}
       </ol>
-      <div className={compact ? "text-muted" : "mt-2"}>
-        <h3 className={compact ? "font-semibold" : "font-serif text-2xl"}>Contact Information</h3>
-        {TERMS_CONTACT.map((line) => (
-          <p key={line} className={compact ? "mt-1 text-muted" : "mt-2"}>{line}</p>
-        ))}
-      </div>
     </div>
   );
 }

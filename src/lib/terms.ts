@@ -166,10 +166,3 @@ export const TERMS: { title: string; body: string[] }[] = [
     ],
   },
 ];
-
-export const TERMS_CONTACT = [
-  "MacroSnaps",
-  "Phone: 877-622-4973 (ext 1)",
-  "Email: info@macrosnaps.com",
-  "Website: www.macrosnaps.com",
-];
