@@ -45,6 +45,40 @@ const B = (description: string) => ({ type: "boolean", description });
 
 const TOOLS: Tool[] = [
   {
+    name: "publish_gallery",
+    description: "Publish a client's gallery and email it the branded 'Your gallery is ready' message (view and download link, star rating, feedback form and crew tip button in one email). Same as Publish on the admin booking page. Optionally set the download link first (Google Drive or Dropbox). Use this for every gallery delivery.",
+    inputSchema: obj({
+      booking: S("Booking ref (e.g. MS-AMKXDA325) or numeric id"),
+      download_url: S("Download link to the photos (optional; keeps the existing one if empty)"),
+    }, ["booking"]),
+    run: async (a) => {
+      const key = str(a.booking, 40).trim();
+      const num = Number(key) || 0;
+      const [b] = await q<{ id: number; ref: string; customer_name: string; email: string; phone: string | null; service_name: string; city: string | null; first_date: string | null }[]>`
+        select id, ref, customer_name, email, phone, service_name, city, first_date::text as first_date from bookings where ref = ${key} or id = ${num} limit 1`;
+      if (!b) return { error: "Booking not found" };
+      const { ensureGallery } = await import("@/lib/clientData");
+      const gid = await ensureGallery(b.id);
+      const dl = str(a.download_url, 1000).trim();
+      if (dl) await q`update galleries set download_url = ${dl} where id = ${gid}`;
+      const [g] = await q<{ n: number; dl: string | null }[]>`select (select count(*) from gallery_photos where gallery_id = ${gid})::int as n, download_url as dl from galleries where id = ${gid}`;
+      if (!g.n && !g.dl) return { error: "Add a download link (download_url) or upload photos first" };
+      await q`update galleries set status = 'published', published_at = coalesce(published_at, now()) where id = ${gid}`;
+      await q`update bookings set stage = 'gallery_ready', stage_updated_at = now(), updated_at = now() where id = ${b.id}`;
+      const { ORIGIN } = await import("@/lib/emailTemplate");
+      const { galleryReady } = await import("@/lib/emails");
+      const { reserveSurveyForDelivery, surveyUrl } = await import("@/lib/surveys");
+      const { sendMail } = await import("@/lib/mail");
+      const url = `${ORIGIN}/account/orders/${b.ref}#gallery`;
+      const previews = (await q<{ url: string }[]>`select url from gallery_photos where gallery_id = ${gid} order by sort, id limit 3`).map((x) => x.url);
+      const sid = await reserveSurveyForDelivery({ galleryId: gid, bookingId: b.id, name: b.customer_name, email: b.email, phone: b.phone, event: b.service_name, eventDate: b.first_date, city: b.city }).catch(() => null);
+      const feedback = sid ? { url: surveyUrl(sid), tipUrl: `${surveyUrl(sid)}#tip` } : undefined;
+      const m = galleryReady(b.customer_name, b.service_name, url, b.email, previews, feedback);
+      const r = await sendMail({ to: b.email, subject: m.subject, html: m.html });
+      return { ref: b.ref, published: true, emailed_to: b.email, email_sent: r.ok, feedback_form: !!sid };
+    },
+  },
+  {
     name: "dashboard", readOnly: true,
     description: "Overview: new inbox messages, bookings in the last 7 days, unpaid booking requests, upcoming shoots (30 days) and open invoices.",
     inputSchema: obj({}),
