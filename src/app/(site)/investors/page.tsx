@@ -6,7 +6,6 @@ import ContactForm from "@/components/ContactForm";
 import { IMG } from "@/lib/images";
 import { SITE } from "@/lib/site";
 import { RATES } from "@/lib/pricing";
-import { cities } from "@/lib/geo";
 import { VIDEOS } from "@/data/videos";
 
 export const metadata: Metadata = {
@@ -24,7 +23,6 @@ const MODEL = [
 
 const GROWTH = [
   ["Corporate & conference accounts", "Expanding repeat relationships with conference organizers and companies that run events in several cities, where one national partner is valuable."],
-  ["Local search footprint", `Landing pages for ${cities.length.toLocaleString()} cities across all 50 states, Washington, DC, Ontario and Quebec, built to capture searches such as "conference photographer in San Francisco".`],
   ["Business verticals", "Photo and video programs for restaurants, healthcare, real estate, hospitality and other industries, cross-sold with MacroHype's website and advertising services."],
   ["Online booking & upsell", "Multi-day booking, additional crew and photo + video bundles increase average order value without additional sales effort."],
 ];
@@ -45,14 +43,14 @@ export default function Investors() {
       <section className="mx-auto grid max-w-7xl gap-12 px-4 py-14 md:px-6 lg:grid-cols-5" data-reveal>
         <div className="prose-ms text-[17px] lg:col-span-3">
           <h2 className="mb-5 font-serif text-3xl">Company overview</h2>
-          <p>MacroSnaps provides photography, videography, live streaming and related services for conferences, corporate events, weddings and private celebrations. The business operates as part of <a href={SITE.parentUrl}>MacroHype LLC</a>, a digital media and marketing company based in New York City and Washington, DC, and draws on more than 13 years of experience.</p>
+          <p>MacroSnaps provides photography, videography, live streaming and related services for conferences, corporate events, weddings and private celebrations. The business operates as part of <a href={SITE.parentUrl}>MacroHype LLC</a>, a digital media and marketing company based in New York City and Washington, DC, and draws on more than 15 years of marketing experience. MacroSnaps is growing rapidly across the USA.</p>
           <p>MacroSnaps has covered more than 750 corporate events and conferences and over 2,200 weddings and private events. It serves clients in all 50 US states, Washington, DC, Ontario and Quebec with its own network of photographers and videographers, and publishes {VIDEOS.length} client films on its YouTube channel.</p>
         </div>
         <aside className="lg:col-span-2">
           <div className="marble border border-black/5 p-7">
             <h3 className="font-serif text-2xl">At a glance</h3>
             <dl className="mt-5 space-y-3 text-[15px]">
-              {[["Parent company", "MacroHype LLC"], ["Headquarters", "New York, NY · Washington, DC"], ["Coverage", "50 US states, Washington, DC, Ontario & Quebec"], ["Experience", "13+ years"], ["Events covered", "750+ conferences, 2,200+ weddings & private events"], ["Insurance", "State Farm, $1M / $2M"]].map(([k, v]) => (
+              {[["Parent company", "MacroHype LLC"], ["Headquarters", "New York, NY · Washington, DC"], ["Coverage", "50 US states, Washington, DC, Ontario & Quebec"], ["Experience", "15+ years of marketing experience"], ["Events covered", "750+ conferences, 2,200+ weddings & private events"], ["Insurance", "State Farm, $1M / $2M"]].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 border-b border-black/5 pb-2"><dt className="text-muted">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>
               ))}
             </dl>
