@@ -85,7 +85,12 @@ export function stageUpdate(name: string, stageLabel: string, stageText: string,
   };
 }
 
-export function galleryReady(name: string, service: string, url: string, email: string, previews: string[] = []): Email {
+export function galleryReady(name: string, service: string, url: string, email: string, previews: string[] = [], feedback?: { url: string; tipUrl: string }): Email {
+  const stars = feedback
+    ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:8px auto 14px"><tr>${[1, 2, 3, 4, 5]
+        .map((n) => `<td style="padding:0 4px"><a href="${esc(feedback.url)}&star=${n}" style="font-size:36px;line-height:1;color:#ccba56;text-decoration:none" aria-label="${n} star${n > 1 ? "s" : ""}">★</a></td>`)
+        .join("")}</tr></table>`
+    : "";
   return {
     subject: "Your MacroSnaps gallery is ready",
     html: layout({
@@ -98,8 +103,15 @@ export function galleryReady(name: string, service: string, url: string, email: 
         (previews.length ? photoRow(previews) : "") +
         button("View your gallery", url) +
         small(`Sign in with ${esc(email)}. You can view every photo full-screen and download them. Galleries are kept online for 30 days, so please download your favorites soon.`) +
-        divider() +
-        p(`We would value your feedback. You can rate your experience directly in your client portal; it takes only a moment.`),
+        (feedback
+          ? divider() +
+            h2("How did we do?") +
+            p("Leave a star rating for your experience:") +
+            stars +
+            button("Share your feedback", feedback.url) +
+            p(`If you were especially happy with your crew, you can leave them a tip. 100% of tips go to your photographer or videographer.`) +
+            button("Tip your crew", feedback.tipUrl)
+          : ""),
     }),
   };
 }

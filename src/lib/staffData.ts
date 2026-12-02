@@ -43,3 +43,26 @@ export async function myNotifications(userId: number, limit = 20) {
   return q<{ id: number; title: string; body: string; link: string | null; read_at: Date | null; created_at: Date }[]>`
     select id, title, body, link, read_at, created_at from notifications where user_id = ${userId} order by id desc limit ${limit}`;
 }
+
+export type ShootRating = { booking_id: number; shoot_rating: number; mine: number | null; editing: number | null; quality: number | null };
+/** Client feedback for the shoots this crew member worked: the shoot's overall rating and the member's own score (professionalism + punctuality). */
+export async function myShootRatings(userId: number): Promise<ShootRating[]> {
+  const rows = await q<{ booking_id: number; avg_rating: string | null; answers: { crew?: { name: string; professionalism: number; punctuality: number }[]; editing?: number; quality?: number } | null; me_name: string }[]>`
+    select s.booking_id, s.avg_rating::text as avg_rating, s.answers, u.name as me_name
+    from surveys s join bookings b on b.id = s.booking_id
+    join crew_assignments c on c.booking_id = s.booking_id and c.user_id = ${userId}
+    join users u on u.id = c.user_id
+    where s.submitted_at is not null and s.answers is not null
+    order by b.first_date desc nulls last`;
+  const avg = (xs: number[]) => (xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : null);
+  return rows.map((r) => {
+    const mine = (r.answers?.crew ?? []).find((c) => c.name === r.me_name);
+    return {
+      booking_id: r.booking_id,
+      shoot_rating: Number(r.avg_rating ?? 0),
+      mine: mine ? avg([mine.professionalism, mine.punctuality]) : null,
+      editing: r.answers?.editing ?? null,
+      quality: r.answers?.quality ?? null,
+    };
+  });
+}

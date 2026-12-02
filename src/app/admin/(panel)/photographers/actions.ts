@@ -224,12 +224,14 @@ export async function sendAssignment(_: AssignS, f: FormData): Promise<AssignS> 
   // Save it so it shows in their portal under My shoots, and so we ask for the Drive link after the shoot.
   const userId = member || (await q<{ id: number }[]>`select id from users where lower(email) = ${email} and role = 'staff'`)[0]?.id || null;
   const endsAt = assignmentEnd(shootDate, sessions[sessions.length - 1]?.time ?? "", a.city ?? "");
+  const bookingId = Number(f.get("booking")) || 0;
+  if (userId && bookingId) await q`insert into crew_assignments (booking_id, user_id) select id, ${userId} from bookings where id = ${bookingId} on conflict do nothing`;
   await q`insert into assignments (user_id, name, email, type, dates, city, pay, sessions, location, scope, shoot_date, ends_at, emailed, created_by)
     values (${userId}, ${name}, ${email}, ${a.type}, ${a.dates}, ${a.city ?? null}, ${a.pay}, ${(await db()).json(sessions)}, ${a.location}, ${a.scope}, ${shootDate}, ${endsAt}, ${sent}, ${u.id})`;
   if (userId) await notifyUser(userId, `Shoot confirmed: ${a.type}`, `${a.dates}${a.city ? ` · ${a.city}` : ""}`, "/staff/shoots").catch(() => null);
   await audit(u.id, mode === "send" ? "crew_assignment_email" : "crew_assignment_saved", `${email}: ${m.subject}`);
   revalidatePath("/admin/photographers");
-  const where = userId ? " It's in their portal under My shoots." : " They aren't on the team yet, so it won't show in a portal.";
+  const where = userId ? (bookingId ? " It's in their portal under My shoots, and on the booking's crew list." : " It's in their portal under My shoots.") : " They aren't on the team yet, so it won't show in a portal.";
   return { ok: `${mode === "send" ? `Sent to ${name} (${email}).` : `Saved for ${name} without emailing.`}${where} We'll ask for their Google Drive link about an hour after the shoot ends.` };
 }
 

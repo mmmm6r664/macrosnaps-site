@@ -33,7 +33,11 @@ export async function getBooking(id: number) {
   const sql = await db();
   const [b] = await sql<Booking[]>`select * from bookings where id = ${id}`;
   if (!b) return null;
-  const crew = await sql<{ id: number; name: string; email: string }[]>`select u.id, u.name, u.email from crew_assignments c join users u on u.id = c.user_id where c.booking_id = ${id} order by u.name`;
+  const crew = await sql<{ id: number; name: string; email: string; pay: string | null; paid_cents: number }[]>`
+    select u.id, u.name, u.email,
+      (select a.pay from assignments a where a.user_id = u.id and a.shoot_date = ${b.first_date ? b.first_date.toISOString().slice(0, 10) : null}::date order by a.id desc limit 1) as pay,
+      (select coalesce(sum(p.amount_cents), 0)::int from payouts p where p.user_id = u.id and p.booking_id = ${id}) as paid_cents
+    from crew_assignments c join users u on u.id = c.user_id where c.booking_id = ${id} order by u.name`;
   return { ...b, crew };
 }
 

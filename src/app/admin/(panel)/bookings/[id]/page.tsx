@@ -90,7 +90,12 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
               </Card>
             </>
           ) : (
-            <Card title="Your crew">{b.crew.map((c) => <p key={c.id} className="text-sm">{c.name}</p>)}</Card>
+            <Card title="Your crew">{b.crew.map((c) => (
+              <div key={c.id} className="border-b border-black/5 py-2 text-sm last:border-0">
+                <p className="font-semibold">{c.name}</p>
+                {manager && <p className="text-black/60">Pay for this shoot: {c.pay || "not set"} · Paid so far: {money(c.paid_cents)}</p>}
+              </div>
+            ))}</Card>
           )}
           <p className="text-xs text-black/45">Booked {fmtDate(b.created_at, true)} · Updated {fmtDate(b.updated_at, true)}</p>
         </div>

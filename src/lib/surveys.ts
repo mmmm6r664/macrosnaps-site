@@ -19,18 +19,32 @@ export type Survey = {
 export type CrewRating = { name: string; role: string; professionalism: number; punctuality: number };
 export type Answers = {
   name: string; email: string; phone: string; heard: string; event_date: string; location: string; repeat: string; services: string;
-  crew: CrewRating[]; booking: number; quality: number; recommend: number; comments: string; tip: string;
+  crew: CrewRating[]; booking: number; editing: number; quality: number; recommend: number; comments: string; tip: string;
 };
 
-export const HEARD = ["Google search", "Instagram", "Facebook", "Referral from a friend or colleague", "Repeat client", "Thumbtack / Sulekha / other directory", "Venue or planner", "Other"];
+export const HEARD = ["Google Search", "AI Search", "Referral", "Repeat Client", "Facebook", "Instagram", "Display Ad", "Wedding Wire", "Knot", "Sulekha", "Other"];
 export const surveyToken = (id: number) => signRef(`s${id}`, "survey");
 export const verifySurvey = (id: number, k: string) => verifyRef(`s${id}`, "survey", k);
 export const surveyUrl = (id: number) => `${ORIGIN}/feedback/${id}?k=${surveyToken(id)}`;
 const first = (n: string) => esc((n || "").trim().split(/\s+/)[0] || "there");
 
+/** Crew on the booking right now, so the feedback form and tip choices match who is assigned. */
+async function liveCrew(bookingId: number): Promise<CrewMember[]> {
+  return (await q<{ user_id: number; name: string; roles: string[] | null }[]>`select u.id as user_id, u.name, p.roles from crew_assignments c join users u on u.id = c.user_id left join staff_profiles p on p.user_id = u.id where c.booking_id = ${bookingId} order by u.name`)
+    .map((r) => ({ user_id: r.user_id, name: r.name, role: (r.roles ?? []).includes("Videographer") && !(r.roles ?? []).includes("Photographer") ? "Videographer" as const : "Photographer" as const }));
+}
+
 export async function getSurvey(id: number) {
-  return (await q<Survey[]>`select id, booking_id, order_id, name, email, phone, event, event_date::text, location, services, crew, sent_at, reminded_at,
+  const s = (await q<Survey[]>`select id, booking_id, order_id, name, email, phone, event, event_date::text, location, services, crew, sent_at, reminded_at,
     submitted_at, answers, avg_rating::text, recommend, review_invited_at, tip_cents, tip_paid_at, created_at from surveys where id = ${id}`)[0] ?? null;
+  if (!s || !s.booking_id) return s;
+  // Sync the crew list with the booking's current crew (people added after delivery show up too).
+  const crew = await liveCrew(s.booking_id);
+  if (crew.length && JSON.stringify(crew) !== JSON.stringify(s.crew)) {
+    await q`update surveys set crew = ${JSON.stringify(crew)}::jsonb where id = ${id}`;
+    s.crew = crew;
+  }
+  return s;
 }
 
 /** Creates (or reuses) a survey. Crew defaults to whoever was assigned to the booking. */
@@ -99,10 +113,28 @@ export function reviewThanksEmail(name: string, reviewUrl: string, tipUrl: strin
 
 export const reviewUrl = async () => ((await getSetting("google_review_url")) || "").trim();
 
-/** Records a paid tip (from the success redirect or the Stripe webhook). Returns true the first time. */
-export async function recordTip(surveyId: number, sessionId: string, cents: number) {
-  const r = await q<{ id: number; name: string; crew: { name: string }[] }[]>`update surveys set tip_cents = ${cents}, tip_paid_at = now(), tip_session = ${sessionId}
-    where id = ${surveyId} and tip_paid_at is null returning id, name, crew`;
-  if (r.length) await notifyAdmins(`💵 $${(cents / 100).toFixed(2)} tip from ${r[0].name}`, `For: ${(r[0].crew ?? []).map((c) => c.name).join(", ") || "their crew"}. Pay it out to the crew from Payouts.`, "/admin/feedback");
-  return r.length > 0;
+/** Records a paid tip for one crew member (from the success redirect or the Stripe webhook). Each Stripe session is counted once. */
+export async function recordTip(surveyId: number, sessionId: string, cents: number, crewName = "") {
+  const crew = crewName.trim().slice(0, 120);
+  const ins = await q<{ id: number }[]>`insert into survey_tips (survey_id, crew_name, amount_cents, session_id)
+    values (${surveyId}, ${crew}, ${cents}, ${sessionId}) on conflict (session_id) do nothing returning id`;
+  if (!ins.length) return false;
+  const [s] = await q<{ name: string }[]>`update surveys set tip_cents = coalesce(tip_cents, 0) + ${cents}, tip_paid_at = coalesce(tip_paid_at, now()), tip_session = ${sessionId} where id = ${surveyId} returning name`;
+  await notifyAdmins(`💵 $${(cents / 100).toFixed(2)} tip from ${s?.name ?? "a client"}`, `For: ${crew || "their crew"}. Pay it out to the crew from Payouts.`, "/admin/feedback");
+  return true;
+}
+
+/** Tips recorded for a survey, one row per crew member and payment. */
+export async function tipsFor(surveyId: number) {
+  return q<{ crew_name: string; amount_cents: number; paid_at: Date }[]>`select crew_name, amount_cents, paid_at from survey_tips where survey_id = ${surveyId} order by paid_at`;
+}
+
+/** Sends the satisfaction survey as soon as a gallery is published (once per gallery). */
+/** At gallery delivery: create the feedback survey once per gallery and return its id (the gallery email carries the link). Null if already made. */
+export async function reserveSurveyForDelivery(o: { galleryId: number; bookingId: number; name: string; email: string; phone: string | null; event: string; eventDate: string | null; city: string | null }): Promise<number | null> {
+  const claimed = await q<{ id: number }[]>`update galleries set feedback_asked_at = now() where id = ${o.galleryId} and feedback_asked_at is null returning id`;
+  if (!claimed.length) return null;
+  const sid = await createSurvey({ bookingId: o.bookingId, name: o.name, email: o.email, phone: o.phone, event: o.event, eventDate: o.eventDate, location: o.city ?? "", services: /video/i.test(o.event) ? "Videography" : "Photography" });
+  await q`update surveys set sent_at = now() where id = ${sid}`;
+  return sid;
 }

@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const m = s.metadata || {};
     if (m.kind === "tip") {
       const { recordTip } = await import("@/lib/surveys");
-      await recordTip(Number(m.survey_id) || 0, s.id, s.amount_total || 0);
+      await recordTip(Number(m.survey_id) || 0, s.id, s.amount_total || 0, m.crew || "");
       return NextResponse.json({ received: true, tip: true });
     }
     const email = s.customer_details?.email || s.customer_email || "";

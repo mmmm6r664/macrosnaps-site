@@ -7,13 +7,14 @@ import { inputCls, labelCls, btnGold, btnGhost, previewDoc, PREVIEW_SANDBOX } fr
 type Member = { id: number; name: string; email: string };
 
 /** Compose the "[CONFIRMED] …" assignment email for a photographer, preview it, then send. */
-export default function SendAssignment({ team, defaultScope }: { team: Member[]; defaultScope: string[] }) {
+export default function SendAssignment({ team, defaultScope, bookingId }: { team: Member[]; defaultScope: string[]; bookingId?: number }) {
   const [s, act, pending] = useActionState<AssignS, FormData>(sendAssignment, undefined);
   return (
     <details className="mb-4 rounded-lg border border-black/10 bg-white p-4" open={!!s}>
       <summary className="cursor-pointer text-sm font-semibold">+ Send shoot assignment (confirmation email to a photographer)</summary>
       <p className="mt-2 text-sm text-black/60">Fill in the shoot, press <b>Preview</b> to see exactly what they&apos;ll get, then <b>Send</b>. The shoot is also added to their portal under My shoots, and they&apos;re asked for their Google Drive link about an hour after it ends.</p>
       <form onSubmit={noReset(act)} className="mt-4 grid gap-3 sm:grid-cols-2">
+        {bookingId ? <input type="hidden" name="booking" value={bookingId} /> : null}
         <div className="sm:col-span-2 grid gap-3 sm:grid-cols-3">
           <div><label className={labelCls} htmlFor="sa-m">Team member</label>
             <select id="sa-m" name="member" className={inputCls} defaultValue=""><option value="">Choose…</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.email})</option>)}</select></div>

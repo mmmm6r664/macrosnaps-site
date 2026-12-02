@@ -1,12 +1,26 @@
 import { requireStaff } from "@/lib/auth";
-import { myShoots, myAssignments, type Assigned } from "@/lib/staffData";
+import { myShoots, myAssignments, myShootRatings, type Assigned, type ShootRating } from "@/lib/staffData";
 import { PageHead, Empty, fmtDate } from "@/components/admin/ui";
 
 export const metadata = { title: "My shoots" };
 
+function ShootRatingLine({ r }: { r?: ShootRating }) {
+  if (!r) return null;
+  return (
+    <div className="mt-3 rounded border border-black/10 bg-black/[0.02] px-3 py-2">
+      <p>Shoot rating: <b>{r.shoot_rating.toFixed(2)}</b> / 5</p>
+      {r.mine !== null && <p>Your rating (professionalism and punctuality): <b>{r.mine.toFixed(2)}</b> / 5</p>}
+      {(r.editing !== null || r.quality !== null) && <p className="text-black/60">Editing {r.editing ?? "–"}/5 · Photo/video quality {r.quality ?? "–"}/5</p>}
+    </div>
+  );
+}
+
 export default async function Shoots() {
   const u = await requireStaff();
-  const [shoots, assigned] = await Promise.all([myShoots(u.id), myAssignments(u.id, u.email)]);
+  const [shoots, assigned, ratings] = await Promise.all([myShoots(u.id), myAssignments(u.id, u.email), myShootRatings(u.id)]);
+  const byBooking = new Map<number, ShootRating>(ratings.map((r) => [r.booking_id, r]));
+  const mineAll = ratings.map((r) => r.mine).filter((x): x is number => x !== null);
+  const myAvg = mineAll.length ? mineAll.reduce((x, y) => x + y, 0) / mineAll.length : null;
   const today = new Date().toISOString().slice(0, 10);
   const isUpcoming = (b: (typeof shoots)[number]) => b.schedule.some((s) => s.date >= today);
   const List = ({ rows }: { rows: typeof shoots }) => (
@@ -18,6 +32,7 @@ export default async function Shoots() {
           <ul className="mt-2">{b.schedule.map((s, i) => <li key={i}><b>{fmtDate(`${s.date}T12:00:00`)}</b> {s.start}–{s.end}{s.venue ? ` · ${s.venue}` : ""}</li>)}</ul>
           <p className="mt-2"><span className="text-black/50">Address:</span> {b.venue_address}</p>
           <p><span className="text-black/50">Client:</span> {b.customer_name}{b.phone ? ` · ${b.phone}` : ""}</p>
+          <ShootRatingLine r={byBooking.get(b.id)} />
         </div>
       ))}
     </div>
@@ -45,6 +60,12 @@ export default async function Shoots() {
   return (
     <>
       <PageHead title="My shoots" sub="Shoots you're confirmed for. Upload your files under Upload photos after each one." />
+      {myAvg !== null && (
+        <div className="mb-6 rounded-lg border border-[#ccba56]/50 bg-white p-5 text-sm">
+          <p className="text-black/50">Your average rating from clients</p>
+          <p className="font-serif text-3xl">{myAvg.toFixed(2)} <span className="text-base text-black/50">/ 5 across {mineAll.length} rated {mineAll.length === 1 ? "shoot" : "shoots"}</span></p>
+        </div>
+      )}
       <h2 className="mb-3 font-serif text-2xl">Upcoming</h2>
       {aUp.length > 0 && <AList rows={aUp} />}
       {up.length ? <List rows={up} /> : !aUp.length && <Empty>No upcoming shoots.</Empty>}

@@ -1,25 +1,27 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { stripe } from "@/lib/stripe";
-import { getSurvey, verifySurvey, reviewUrl, recordTip, HEARD } from "@/lib/surveys";
+import { getSurvey, verifySurvey, reviewUrl, recordTip, tipsFor, HEARD } from "@/lib/surveys";
+import { firstName } from "@/lib/names";
 import { SurveyForm, TipForm } from "@/components/SurveyForms";
 
 export const metadata: Metadata = { title: "Your feedback", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function FeedbackPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ k?: string; sent?: string; tip?: string; session_id?: string }> }) {
+export default async function FeedbackPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ k?: string; sent?: string; tip?: string; session_id?: string; star?: string }> }) {
   const id = Number((await params).id);
   const sp = await searchParams;
   if (!Number.isInteger(id) || !verifySurvey(id, sp.k ?? "")) notFound();
   let s = await getSurvey(id);
   if (!s) notFound();
-  if (sp.tip === "done" && sp.session_id && stripe && !s.tip_paid_at) {
+  if (sp.tip === "done" && sp.session_id && stripe) {
     const cs = await stripe.checkout.sessions.retrieve(sp.session_id).catch(() => null);
     if (cs && cs.payment_status === "paid" && cs.metadata?.kind === "tip" && cs.metadata?.survey_id === String(id)) {
-      await recordTip(id, cs.id, cs.amount_total ?? 0);
-      s = (await getSurvey(id))!;
+      await recordTip(id, cs.id, cs.amount_total ?? 0, cs.metadata?.crew ?? "");
     }
   }
+  const tips = await tipsFor(id);
+  const crewNames = s.crew.map((c) => c.name).filter(Boolean);
   const review = await reviewUrl();
   const happy = s.submitted_at && Number(s.avg_rating) >= 4 && (s.recommend ?? 0) >= 4;
   return (
@@ -29,9 +31,13 @@ export default async function FeedbackPage({ params, searchParams }: { params: P
         <p className="mx-auto mt-4 max-w-xl text-white/70">{s.submitted_at ? "Your feedback has been sent to our team." : "Two minutes of your feedback helps us keep our standards high and recognise the crew who looked after you."}</p>
       </section>
       <div className="mx-auto max-w-3xl px-4 py-12">
-        {s.tip_paid_at && <p role="status" className="mb-8 border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900">Thank you for your ${((s.tip_cents ?? 0) / 100).toFixed(2)} tip! 100% goes to your crew.</p>}
+        {tips.length > 0 && (
+          <p role="status" className="mb-8 border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900">
+            Thank you! Your tips so far: {tips.map((t) => `$${(t.amount_cents / 100).toFixed(2)} for ${firstName(t.crew_name) || "your crew"}`).join(", ")}. 100% goes to your crew.
+          </p>
+        )}
         {!s.submitted_at ? (
-          <SurveyForm id={id} k={sp.k!} heard={HEARD} s={{ name: s.name, email: s.email, phone: s.phone ?? "", event_date: s.event_date ?? "", location: s.location, services: s.services, crew: s.crew }} />
+          <SurveyForm id={id} k={sp.k!} star={Math.min(5, Math.max(0, Math.floor(Number(sp.star)) || 0))} heard={HEARD} s={{ name: s.name, email: s.email, phone: s.phone ?? "", event_date: s.event_date ?? "", location: s.location, services: s.services, crew: s.crew }} />
         ) : (
           <div className="space-y-10">
             {happy && review && (
@@ -41,13 +47,11 @@ export default async function FeedbackPage({ params, searchParams }: { params: P
                 <a href={review} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block bg-black px-8 py-4 text-sm font-semibold uppercase tracking-[.2em] text-white hover:bg-[#8a7a2b]">Leave a Google review</a>
               </div>
             )}
-            {!s.tip_paid_at && (
-              <div id="tip" className="border border-black/10 p-6">
-                <h2 className="font-serif text-2xl">Tip your photographer or videographer</h2>
-                <p className="mt-2 text-sm text-black/65">Optional. 100% of your tip goes to {s.crew.map((c) => c.name).join(" and ") || "your crew"}. Secure card payment by Stripe.</p>
-                <TipForm id={id} k={sp.k!} />
-              </div>
-            )}
+            <div id="tip" className="border border-black/10 p-6">
+              <h2 className="font-serif text-2xl">Tip your photographer or videographer</h2>
+              <p className="mt-2 text-sm text-black/65">Optional. Choose the crew member you want to thank. All tips go directly to your photographer or videographer. Secure card payment by Stripe.</p>
+              <TipForm id={id} k={sp.k!} crew={crewNames} />
+            </div>
           </div>
         )}
       </div>

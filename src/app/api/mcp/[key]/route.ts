@@ -204,11 +204,19 @@ const TOOLS: Tool[] = [
       mode: S("preview | send | save"), name: S("Photographer name"), email: S("Photographer email"),
       type: S("e.g. Conference Photography: Event name"), dates: S("e.g. Thursday, November 12, 2026"), shoot_date: S("Last shoot day, YYYY-MM-DD"), city: S("e.g. Davis, CA"),
       pay: S("e.g. $475 + $50 travel ($525 total)"), sessions: S("One per line: 'Thursday, November 12 | 9:00 AM – 6:00 PM (9 hours)'"), location: S("Venue and address"), scope: S("Scope of work, one item per line (optional; a default is used)"),
+      booking: S("Website booking ref (MS-...) or booking id this shoot belongs to. When given, the photographer is also checked under that booking's Assigned crew (optional)."),
     }, ["mode", "name", "email", "type", "dates", "shoot_date", "pay", "sessions", "location"]),
     run: async (a) => {
       const member = (await q<{ id: number }[]>`select id from users where lower(email) = ${str(a.email, 200).toLowerCase()} and role = 'staff'`)[0]?.id;
       const r = await sendAssignment(undefined, form({ member: member ?? "", name: a.name, email: a.email, type: a.type, dates: a.dates, shootDate: a.shoot_date, city: a.city, pay: a.pay, sessions: a.sessions, location: a.location, scope: a.scope, mode: a.mode }));
       if (r && "preview" in r && r.preview) return { to: r.preview.to, subject: r.preview.subject, text: r.preview.html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/&[#\w]+;/g, " ").replace(/\s+/g, " ").trim() };
+      // Link the photographer to the booking's Assigned crew so the booking page shows who was assigned.
+      const bookingKey = str(a.booking, 60).trim();
+      if (r && "ok" in r && r.ok && bookingKey && member) {
+        const [b] = await q<{ id: number }[]>`select id from bookings where ref = ${bookingKey} or id::text = ${bookingKey}`;
+        if (b) await q`insert into crew_assignments (booking_id, user_id) values (${b.id}, ${member}) on conflict do nothing`;
+        return { ...r, booking_linked: !!b, ...(b ? {} : { booking_note: `No booking found for "${bookingKey}", so the crew wasn't linked to a booking.` }) };
+      }
       return r;
     },
   },

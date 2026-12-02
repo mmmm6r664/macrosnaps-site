@@ -494,6 +494,14 @@ create table if not exists surveys (
 );
 create index if not exists surveys_email on surveys(lower(email));
 create unique index if not exists surveys_booking on surveys(booking_id) where booking_id is not null;
+create table if not exists survey_tips (
+  id serial primary key,
+  survey_id int not null references surveys(id) on delete cascade,
+  crew_name text not null default '',
+  amount_cents int not null,
+  session_id text unique,
+  paid_at timestamptz not null default now()
+);
 `;
 
 /** The SQL client, with tables created on first use. */
