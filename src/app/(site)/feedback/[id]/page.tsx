@@ -12,7 +12,7 @@ export default async function FeedbackPage({ params, searchParams }: { params: P
   const id = Number((await params).id);
   const sp = await searchParams;
   if (!Number.isInteger(id) || !verifySurvey(id, sp.k ?? "")) notFound();
-  let s = await getSurvey(id);
+  const s = await getSurvey(id);
   if (!s) notFound();
   if (sp.tip === "done" && sp.session_id && stripe) {
     const cs = await stripe.checkout.sessions.retrieve(sp.session_id).catch(() => null);
