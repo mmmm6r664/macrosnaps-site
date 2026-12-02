@@ -11,8 +11,8 @@ const ORDER = ["Photography Guides", "Before the Shoot", "During the Shoot", "Af
 
 export default async function Knowledge() {
   const u = await requireStaff();
-  // Photographers and videographers only.
-  if (u.role !== "staff") notFound();
+  // Photographers and videographers, plus owners and admins for review.
+  if (!["staff", "owner", "admin"].includes(u.role)) notFound();
   const rows = await q<{ id: number; title: string; body: string; category: string }[]>`select id, title, body, category from kb_articles where published order by category, sort, title`;
   const cats = [...new Set(rows.map((r) => r.category))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
   return (
