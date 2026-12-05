@@ -164,7 +164,9 @@ const TOOLS: Tool[] = [
       if (!b) return { error: "Booking not found" };
       const okDate = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
       const okTime = (v: unknown) => v === undefined || v === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v));
-      let schedule = Array.isArray(b.schedule) ? [...b.schedule] : [];
+      // Older writes could leave the schedule stored as a JSON string; read either form.
+      const raw: unknown = typeof b.schedule === "string" ? (() => { try { return JSON.parse(b.schedule as unknown as string); } catch { return []; } })() : b.schedule;
+      let schedule = Array.isArray(raw) ? [...(raw as { date: string; start: string; end: string; venue?: string }[])] : [];
       if (Array.isArray(a.sessions)) {
         schedule = (a.sessions as Json[]).map((s) => ({ date: str(s.date, 10), start: str(s.start, 5), end: str(s.end, 5), venue: str(s.venue, 300) }));
         if (!schedule.length || schedule.some((s) => !okDate(s.date) || !okTime(s.start) || !okTime(s.end))) return { error: "Each session needs date YYYY-MM-DD and times HH:MM (24h)." };
@@ -179,7 +181,7 @@ const TOOLS: Tool[] = [
       const first = schedule.map((s) => s.date).filter(Boolean).sort()[0] ?? null;
       const city = a.city !== undefined ? str(a.city, 120) || null : b.city;
       const venue = a.venue_address !== undefined ? str(a.venue_address, 300) || null : b.venue_address;
-      const [u] = await q`update bookings set schedule = ${JSON.stringify(schedule)}::jsonb, first_date = ${first}::date, city = ${city}, venue_address = ${venue}, updated_at = now()
+      const [u] = await q`update bookings set schedule = ${JSON.stringify(schedule)}::text::jsonb, first_date = ${first}::date, city = ${city}, venue_address = ${venue}, updated_at = now()
         where id = ${b.id} returning id, ref, first_date::text as first_date, schedule, city, venue_address`;
       await audit(null, "booking_updated_mcp", `${b.ref} ${first ?? ""}`);
       return { ok: true, booking: u };
