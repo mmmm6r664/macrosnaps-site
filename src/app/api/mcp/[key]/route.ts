@@ -149,6 +149,43 @@ const TOOLS: Tool[] = [
     },
   },
   {
+    name: "update_booking",
+    description: "Change a website booking's shoot date, start/end time, city or venue (e.g. a booking paid by invoice with no date on it). Only the fields you pass change. With one session, date/start/end update it; give `sessions` to replace a multi-session schedule. Sends nothing.",
+    inputSchema: obj({
+      ref: S("Booking ref, e.g. MS-129M01246, or numeric id"),
+      date: S("Shoot date, YYYY-MM-DD"), start: S("Start time, 24h HH:MM (e.g. 17:30)"), end: S("End time, 24h HH:MM"),
+      sessions: { type: "array", description: "Replace the whole schedule (optional)", items: obj({ date: S("YYYY-MM-DD"), start: S("HH:MM"), end: S("HH:MM"), venue: S("Optional") }, ["date"]) },
+      city: S("City, e.g. Fountain Valley, CA (optional)"), venue_address: S("Venue / address (optional)"),
+    }, ["ref"]),
+    run: async (a) => {
+      const r = str(a.ref, 40).trim();
+      const [b] = await q<{ id: number; ref: string; schedule: { date: string; start: string; end: string; venue?: string }[] | null; city: string | null; venue_address: string | null }[]>`
+        select id, ref, schedule, city, venue_address from bookings where ref = ${r} or id::text = ${r}`;
+      if (!b) return { error: "Booking not found" };
+      const okDate = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
+      const okTime = (v: unknown) => v === undefined || v === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v));
+      let schedule = Array.isArray(b.schedule) ? [...b.schedule] : [];
+      if (Array.isArray(a.sessions)) {
+        schedule = (a.sessions as Json[]).map((s) => ({ date: str(s.date, 10), start: str(s.start, 5), end: str(s.end, 5), venue: str(s.venue, 300) }));
+        if (!schedule.length || schedule.some((s) => !okDate(s.date) || !okTime(s.start) || !okTime(s.end))) return { error: "Each session needs date YYYY-MM-DD and times HH:MM (24h)." };
+      } else if (a.date !== undefined || a.start !== undefined || a.end !== undefined) {
+        if (a.date !== undefined && !okDate(a.date)) return { error: "date must be YYYY-MM-DD" };
+        if (!okTime(a.start) || !okTime(a.end)) return { error: "start/end must be HH:MM (24h)" };
+        if (schedule.length > 1 && a.date !== undefined) return { error: "This booking has several sessions; pass `sessions` instead." };
+        const cur = schedule[0] ?? { date: "", start: "", end: "", venue: "" };
+        schedule = [{ ...cur, date: a.date !== undefined ? str(a.date, 10) : cur.date, start: a.start !== undefined ? str(a.start, 5) : cur.start, end: a.end !== undefined ? str(a.end, 5) : cur.end }];
+        if (!okDate(schedule[0].date)) return { error: "This booking has no date yet; pass date too." };
+      }
+      const first = schedule.map((s) => s.date).filter(Boolean).sort()[0] ?? null;
+      const city = a.city !== undefined ? str(a.city, 120) || null : b.city;
+      const venue = a.venue_address !== undefined ? str(a.venue_address, 300) || null : b.venue_address;
+      const [u] = await q`update bookings set schedule = ${JSON.stringify(schedule)}::jsonb, first_date = ${first}::date, city = ${city}, venue_address = ${venue}, updated_at = now()
+        where id = ${b.id} returning id, ref, first_date::text as first_date, schedule, city, venue_address`;
+      await audit(null, "booking_updated_mcp", `${b.ref} ${first ?? ""}`);
+      return { ok: true, booking: u };
+    },
+  },
+  {
     name: "list_invoices", readOnly: true,
     description: "Stripe invoices, newest first.",
     inputSchema: obj({ status: S("draft | open | paid | void | uncollectible (optional)"), email: S("Customer email (optional)"), limit: N("Max rows, default 20") }),
