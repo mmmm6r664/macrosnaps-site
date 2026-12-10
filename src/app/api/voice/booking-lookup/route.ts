@@ -2,10 +2,10 @@
 // agent collected on the call; we answer with a short, speakable status. Protected by VOICE_AI_KEY (Bearer token).
 // Privacy: exact matches only (full phone, full email or booking ref), and only what the caller needs to hear —
 // no amounts, addresses, crew names or other clients' details.
-import { timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { hasDb, db } from "@/lib/db";
 import { limited } from "@/lib/rateLimit";
+import { voiceAuthorized as authorized, sayDate as say } from "@/lib/voiceAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -20,19 +20,6 @@ const STATUS: Record<string, string> = {
   cancelled: "cancelled",
   refunded: "refunded",
   partially_refunded: "partially refunded",
-};
-
-function authorized(req: Request): boolean {
-  const want = process.env.VOICE_AI_KEY ?? "";
-  const h = req.headers.get("authorization") ?? "";
-  const got = h.replace(/^Bearer\s+/i, "") || req.headers.get("x-api-key") || "";
-  if (want.length < 16 || got.length !== want.length) return false;
-  return timingSafeEqual(Buffer.from(got), Buffer.from(want));
-}
-
-const say = (d: string) => {
-  const t = new Date(`${d}T12:00:00Z`);
-  return isNaN(+t) ? d : t.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 };
 
 export async function POST(req: Request) {
