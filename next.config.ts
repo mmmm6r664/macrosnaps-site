@@ -9,12 +9,12 @@ const nextConfig: NextConfig = {
   async headers() {
     const csp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline' https://www.statcounter.com https://www.googletagmanager.com${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' 'unsafe-inline' https://www.statcounter.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.googleadservices.com https://www.google.com https://googleads.g.doubleclick.net https://connect.facebook.net${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://static.wixstatic.com https://i.ytimg.com https://images.unsplash.com https://www.macrohype.com https://macrohype.com https://my.matterport.com https://*.matterport.com https://*.public.blob.vercel-storage.com https://c.statcounter.com https://*.statcounter.com https://*.google-analytics.com https://*.googletagmanager.com",
+      "img-src 'self' data: blob: https://static.wixstatic.com https://i.ytimg.com https://images.unsplash.com https://www.macrohype.com https://macrohype.com https://my.matterport.com https://*.matterport.com https://*.public.blob.vercel-storage.com https://c.statcounter.com https://*.statcounter.com https://*.google-analytics.com https://*.googletagmanager.com https://www.google.com https://*.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.g.doubleclick.net https://td.doubleclick.net https://connect.facebook.net https://www.facebook.com",
       "font-src 'self' data:",
-      "connect-src 'self' https://www.googleapis.com https://vercel.com https://*.blob.vercel-storage.com https://*.statcounter.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
-      "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://my.matterport.com https://drive.google.com",
+      "connect-src 'self' https://www.googleapis.com https://vercel.com https://*.blob.vercel-storage.com https://*.statcounter.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com https://*.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.g.doubleclick.net https://td.doubleclick.net https://pagead2.googlesyndication.com https://connect.facebook.net https://www.facebook.com",
+      "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://my.matterport.com https://drive.google.com https://td.doubleclick.net https://www.googletagmanager.com",
       "media-src 'self' https://static.wixstatic.com",
       "object-src 'none'",
       "base-uri 'self'",
