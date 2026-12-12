@@ -10,6 +10,7 @@ import { newRef, saveBooking, attachCheckout } from "@/lib/records";
 import { priceAddons } from "@/lib/addons";
 import { findActiveCode } from "@/lib/coupons";
 import { limited } from "@/lib/rateLimit";
+import { metaContextFromRequest, sendMetaEvent } from "@/lib/metaCapi";
 
 const s =(v: unknown, max = 300) => String(v ?? "").trim().slice(0, max);
 const isDate = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T23:59:59`) >= new Date();
@@ -79,6 +80,11 @@ export async function POST(req: Request) {
     terms_signed_at: signedAt,
     terms_signer_ip: signerIp,
   };
+  // Pixel identifiers, so the paid booking can be sent to Meta server-side (Conversions API) from the Stripe webhook.
+  const meta = metaContextFromRequest(req);
+  if (meta.fbp) details.fbp = meta.fbp.slice(0, 200);
+  if (meta.fbc) details.fbc = meta.fbc.slice(0, 400);
+  if (meta.userAgent) details.ua = meta.userAgent.slice(0, 400);
 
   const ref = newRef();
   details.booking_ref = ref;
@@ -92,6 +98,9 @@ export async function POST(req: Request) {
     // Payments not configured yet: send the booking as a request so nothing is lost.
     const r = await sendMail({ to: TEAM_INBOX, replyTo: email, subject: `Booking request (unpaid) ${ref}: ${service.name} — ${location} — ${sessions[0].date}`, html: table([["Email", email], ...Object.entries(details), ...lines.map((l) => [l.label, `$${l.amount}`] as [string, string])]) });
     if (!r.ok && !saved) return NextResponse.json({ error: "Online booking is temporarily unavailable — please call 877-622-4973" }, { status: 503 });
+    const leadId = s(b.leadEventId, 80) || ref;
+    await sendMetaEvent({ name: "Lead", eventId: leadId, sourceUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.macrosnaps.com"}/book`, value: total, contentCategory: s(b.serviceCategory, 40) || undefined, contentName: service.slug,
+      user: { email, phone: required.phone, firstName: s(b.firstName, 60), lastName: s(b.lastName, 60), ...meta } });
     return NextResponse.json({ requested: true, value: total });
   }
 

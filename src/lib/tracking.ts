@@ -178,7 +178,7 @@ export function track(name: string, params: Record<string, unknown> = {}) {
   if (meta && window.fbq) {
     const fb: Record<string, unknown> = { content_category: p.service_category, content_name: p.service_slug };
     if (typeof p.value === "number") { fb.value = p.value; fb.currency = p.currency || "USD"; }
-    try { window.fbq("track", meta, fb, p.transaction_id ? { eventID: String(p.transaction_id) } : undefined); } catch {}
+    try { window.fbq("track", meta, fb, (p.event_id || p.transaction_id) ? { eventID: String(p.event_id || p.transaction_id) } : undefined); } catch {}
   }
 }
 

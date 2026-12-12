@@ -1,3 +1,5 @@
+import { metaContextFromRequest, sendMetaEvent } from "@/lib/metaCapi";
+import { classify } from "@/lib/tracking";
 import { NextResponse } from "next/server";
 import { sendMail, table, TEAM_INBOX } from "@/lib/mail";
 import { saveInquiry } from "@/lib/records";
@@ -35,5 +37,10 @@ export async function POST(req: Request) {
   const { contactReceived } = await import("@/lib/emails");
   const ack = contactReceived(clip(b.firstName, 60), clip(b.subject, 120), clip(b.message, 5000));
   await sendMail({ to: email, subject: ack.subject, html: ack.html }).catch(() => null);
+  // Meta Conversions API: same event_id as the browser Lead, so Meta counts it once.
+  const page = clip(b.page, 300) || "/contact";
+  await sendMetaEvent({ name: "Lead", eventId: clip(b.leadEventId, 80) || `lead_${Date.now()}`, sourceUrl: `https://www.macrosnaps.com${page.startsWith("/") ? page : "/"}`,
+    contentCategory: classify(page).service_category, contentName: classify(page).service_slug,
+    user: { email, phone: clip(b.phone, 40), firstName: clip(b.firstName, 60), lastName: clip(b.lastName, 60), ...metaContextFromRequest(req) } }).catch(() => null);
   return NextResponse.json({ ok: true });
 }

@@ -10,12 +10,13 @@ export default function ContactForm({ defaultSubject = "", compact = false, show
     e.preventDefault();
     setState("sending");
     const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const leadEventId = `lead_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     try {
-      const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, page: window.location.pathname }) });
+      const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, page: window.location.pathname, leadEventId }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Something went wrong");
       setUserData({ email: String(data.email || ""), phone: String(data.phone || ""), firstName: String(data.firstName || ""), lastName: String(data.lastName || "") });
-      track("generate_lead", { form_name: "contact_form", lead_type: "contact" });
+      track("generate_lead", { form_name: "contact_form", lead_type: "contact", event_id: leadEventId });
       setState("sent");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");

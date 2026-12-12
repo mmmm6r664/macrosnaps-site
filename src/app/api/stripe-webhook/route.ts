@@ -10,6 +10,8 @@ import { ORIGIN } from "@/lib/emailTemplate";
 import { bookingConfirmed, teamNewBooking } from "@/lib/emails";
 import { onCheckoutExpired, when } from "@/lib/automations";
 import { notifyInvoicePaid } from "@/lib/invoicePaid";
+import { sendMetaEvent } from "@/lib/metaCapi";
+import { classify } from "@/lib/tracking";
 
 export async function POST(req: Request) {
   if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) return NextResponse.json({ error: "Not configured" }, { status: 503 });
@@ -35,6 +37,15 @@ export async function POST(req: Request) {
     const email = s.customer_details?.email || s.customer_email || "";
     const first = await markPaid(m.booking_ref, s.id, typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id ?? null, s.amount_total || 0);
     if (first === false) return NextResponse.json({ received: true, duplicate: true }); // already confirmed; don't email twice
+    // Meta Conversions API: same event_id as the browser Purchase on /book/success, so Meta counts it once.
+    const slug = m.service_slug || "";
+    const [fn, ...ln] = (m.customer_name || "").split(" ");
+    await sendMetaEvent({
+      name: "Purchase", eventId: m.booking_ref || s.id, sourceUrl: `${ORIGIN}/book/success`, eventTime: s.created,
+      value: (s.amount_total || 0) / 100, currency: (s.currency || "usd").toUpperCase(),
+      contentCategory: slug ? classify(`/${slug}`).service_category : undefined, contentName: slug || m.service,
+      user: { email: s.customer_details?.email || s.customer_email, phone: s.customer_details?.phone || m.customer_phone, firstName: fn, lastName: ln.join(" "), fbp: m.fbp, fbc: m.fbc, userAgent: m.ua, ip: m.terms_signer_ip },
+    }).catch(() => null);
     // Itemized lines saved with the booking.
     let lines: { label: string; amount: number }[] = [];
     let bookingId: number | null = null;
@@ -65,6 +76,12 @@ export async function POST(req: Request) {
     if ((inv.amount_paid ?? 0) > 0) {
       const opts = inv.metadata?.source === "admin" ? { team: true, client: true } : { team: true, client: false };
       await notifyInvoicePaid(inv.id!, opts).catch((e) => console.error("[webhook] invoice paid", e));
+      // Invoice revenue (paid on Stripe's invoice page) to Meta, matched by the customer's email/phone.
+      await sendMetaEvent({
+        name: "Purchase", eventId: `inv_${inv.id}`, actionSource: "system_generated", eventTime: event.created,
+        value: (inv.amount_paid || 0) / 100, currency: (inv.currency || "usd").toUpperCase(), contentName: "invoice",
+        user: { email: inv.customer_email, phone: inv.customer_phone, firstName: (inv.customer_name || "").split(" ")[0], lastName: (inv.customer_name || "").split(" ").slice(1).join(" ") },
+      }).catch(() => null);
       await bookingFromInvoice(inv).catch((e) => console.error("[webhook] invoice booking", e));
     }
   }

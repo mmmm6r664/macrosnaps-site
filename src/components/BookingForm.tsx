@@ -142,11 +142,12 @@ export default function BookingForm({ services, cities, addons = [], paused = {}
     setState("sending");
     setError("");
     const citySlug = cities.find((c) => c.label.toLowerCase() === location.trim().toLowerCase())?.slug ?? "";
+    const leadEventId = `lead_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, service: service.slug, package: pkg.id, location, citySlug, agree: true, signature: signature.trim(), termsVersion: TERMS_VERSION, sessions: sessions.map(({ date, start, end, venue, extraCrew, companionHours }) => ({ date, start, end, venue, extraCrew, companionHours })), addCompanion: hourly && addCompanion, premiumEdit: hourly && kind === "photo" && premiumEdit, colorGrade: hourly && kind === "photo" && colorGrade, addons: activeAddons.map((a) => a.id), coupon: initial.coupon?.code }),
+        body: JSON.stringify({ ...f, service: service.slug, package: pkg.id, location, citySlug, agree: true, signature: signature.trim(), termsVersion: TERMS_VERSION, sessions: sessions.map(({ date, start, end, venue, extraCrew, companionHours }) => ({ date, start, end, venue, extraCrew, companionHours })), addCompanion: hourly && addCompanion, premiumEdit: hourly && kind === "photo" && premiumEdit, colorGrade: hourly && kind === "photo" && colorGrade, addons: activeAddons.map((a) => a.id), coupon: initial.coupon?.code, leadEventId, serviceCategory: classify(`/${service.slug}`).service_category }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Something went wrong");
@@ -159,7 +160,7 @@ export default function BookingForm({ services, cities, addons = [], paused = {}
         track("begin_checkout", { currency: "USD", value, items, booking_service: service.slug, service_category: cat, location_city: citySlug || "(none)" });
         setTimeout(() => { window.location.href = json.url; }, 300);
       } else if (json.requested) {
-        track("generate_lead", { form_name: "booking_form", lead_type: "booking_request", currency: "USD", value, items, booking_service: service.slug, service_category: cat });
+        track("generate_lead", { form_name: "booking_form", lead_type: "booking_request", currency: "USD", value, items, booking_service: service.slug, service_category: cat, event_id: leadEventId });
         setState("requested");
       }
     } catch (err) {
