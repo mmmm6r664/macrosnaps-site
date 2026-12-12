@@ -14,8 +14,8 @@ const GA_ID = "G-KPD19HMEW3";
 const GA_LEGACY_ID = process.env.NEXT_PUBLIC_GA_ID || "G-YMGR75GPME";
 /** Optional: Google Ads tag (AW-…) for remarketing lists and conversion tracking. */
 const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "";
-/** Optional: Meta (Facebook) Pixel id. */
-const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "";
+/** Meta (Facebook) Pixel. */
+const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "1450206697328597"; // "MacroSnaps.com Pixel" (MacroHype LLC business), connected to the MacroSnaps ad account
 const SC_PROJECT = 12926296;
 const SC_SECURITY = "75fb2d0f";
 const PRIVATE = /^\/(admin|staff|account|ms-|sign)/;
