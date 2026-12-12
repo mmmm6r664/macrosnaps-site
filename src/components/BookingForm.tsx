@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import type { Addon } from "@/lib/addons";
+import { track, setUserData, classify } from "@/lib/tracking";
 import { RATES, EDIT_RATES, quoteHourly, billedHours as billed, durationHours, earliestStart, isTooSoon, MIN_NOTICE_HOURS, type Kind } from "@/lib/pricing";
 
 type Pkg = { id: string; name: string; price: number; priceNote?: string; features: string[]; hours?: number };
@@ -45,6 +46,7 @@ export default function BookingForm({ services, cities, addons = [], paused = {}
   const [signature, setSignature] = useState("");
   const [accepted, setAccepted] = useState(false);
   const pending = useRef<Record<string, FormDataEntryValue> | null>(null);
+  const started = useRef(false);
   const [error, setError] = useState("");
   const [ask, setAsk] = useState("");
   const [askState, setAskState] = useState<{ busy?: boolean; msg?: string; tone?: "ok" | "warn" }>({});
@@ -130,6 +132,7 @@ export default function BookingForm({ services, cities, addons = [], paused = {}
     pending.current = Object.fromEntries(new FormData(e.currentTarget).entries());
     setError("");
     setSignOpen(true);
+    track("booking_details_complete", { booking_service: service.slug, currency: "USD", value: total });
   }
 
   // Step 2: signed, so create the checkout.
@@ -147,8 +150,18 @@ export default function BookingForm({ services, cities, addons = [], paused = {}
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Something went wrong");
-      if (json.url) window.location.href = json.url;
-      else if (json.requested) setState("requested");
+      // Measurement: checkout started (or, without online payment, a booking request = lead), with the quoted value.
+      const value = typeof json.value === "number" ? json.value : total;
+      const cat = classify(`/${service.slug}`).service_category;
+      const items = [{ item_id: service.slug, item_name: service.name, item_category: cat, item_variant: hourly ? "Hourly" : pkg.name, price: value, quantity: 1 }];
+      setUserData({ email: String(f.email || ""), phone: String(f.phone || ""), firstName: String(f.firstName || ""), lastName: String(f.lastName || "") });
+      if (json.url) {
+        track("begin_checkout", { currency: "USD", value, items, booking_service: service.slug, service_category: cat, location_city: citySlug || "(none)" });
+        setTimeout(() => { window.location.href = json.url; }, 300);
+      } else if (json.requested) {
+        track("generate_lead", { form_name: "booking_form", lead_type: "booking_request", currency: "USD", value, items, booking_service: service.slug, service_category: cat });
+        setState("requested");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setState("error");
@@ -167,7 +180,7 @@ export default function BookingForm({ services, cities, addons = [], paused = {}
   const label = "mb-1.5 block text-xs font-semibold uppercase tracking-[.15em] text-muted";
 
   return (
-    <form onSubmit={submit} className="grid gap-10 lg:grid-cols-3">
+    <form onSubmit={submit} onFocusCapture={() => { if (!started.current) { started.current = true; track("booking_form_start", { booking_service: service.slug }); } }} className="grid gap-10 lg:grid-cols-3">
       <div className="space-y-10 lg:col-span-2">
         {initial.coupon && <p className="border-2 border-dashed border-gold bg-gold/10 p-4 text-sm"><b>Coupon {initial.coupon.code}: {initial.coupon.label}</b> will be applied automatically at checkout{initial.coupon.expires ? ` (valid until ${initial.coupon.expires})` : ""}.</p>}
         {initial.cancelled && <p className="border border-black/10 bg-marble p-4 text-sm">Payment was cancelled — your booking hasn&apos;t been made. You can try again below.</p>}

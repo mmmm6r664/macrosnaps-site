@@ -63,6 +63,7 @@ export async function POST(req: Request) {
   const schedule = sessions.map((x) => `${x.date} ${x.start}-${x.end}${x.extraCrew ? ` +${x.extraCrew} crew` : ""}${x.venue ? ` @ ${x.venue}` : ""}`).join("; ");
   const details: Record<string, string> = {
     service: service.name,
+    service_slug: service.slug,
     package: hourly ? "Hourly" : pkg!.name,
     addon: [addCompanion ? (service.kind === "photo" ? "Videography" : "Photography") : "", service.kind === "photo" && b.premiumEdit === true ? "Premium editing" : "", service.kind === "photo" && b.colorGrade === true ? "Color grading" : "", ...extras.names].filter(Boolean).join("; "),
     total: `$${total}`,
@@ -91,7 +92,7 @@ export async function POST(req: Request) {
     // Payments not configured yet: send the booking as a request so nothing is lost.
     const r = await sendMail({ to: TEAM_INBOX, replyTo: email, subject: `Booking request (unpaid) ${ref}: ${service.name} — ${location} — ${sessions[0].date}`, html: table([["Email", email], ...Object.entries(details), ...lines.map((l) => [l.label, `$${l.amount}`] as [string, string])]) });
     if (!r.ok && !saved) return NextResponse.json({ error: "Online booking is temporarily unavailable — please call 877-622-4973" }, { status: 503 });
-    return NextResponse.json({ requested: true });
+    return NextResponse.json({ requested: true, value: total });
   }
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
@@ -115,5 +116,5 @@ export async function POST(req: Request) {
     cancel_url: `${origin}/book?service=${service.slug}${city ? `&city=${city.slug}` : ""}${promo ? `&coupon=${promo.code}` : ""}&cancelled=1`,
   });
   await attachCheckout(ref, session.id);
-  return NextResponse.json({ url: session.url });
+  return NextResponse.json({ url: session.url, value: total });
 }

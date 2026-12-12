@@ -3,6 +3,7 @@ import { cleanTyped, MAX_QUERY } from "@/lib/safeInput";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { track } from "@/lib/tracking";
 
 const EXAMPLES = [
   "I need a conference photographer for my event in San Francisco",
@@ -51,6 +52,7 @@ export default function AskBox({ variant = "light", title = "Tell us what you ne
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       setRes(j);
+      track("search", { search_term: text.slice(0, 100), search_source: "ask_box" });
     } catch (x) { setErr(x instanceof Error ? x.message : "Please try again"); } finally { setBusy(false); }
   }
 

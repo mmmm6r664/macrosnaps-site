@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { track } from "@/lib/tracking";
 
 export default function NewsletterSignup() {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
@@ -10,7 +11,7 @@ export default function NewsletterSignup() {
     const f = Object.fromEntries(new FormData(e.currentTarget).entries());
     const r = await fetch("/api/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...f, source: "footer" }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
-    if (r?.ok) setState("done"); else { setState("error"); setMsg(j.error || "Something went wrong"); }
+    if (r?.ok) { track("sign_up", { method: "newsletter" }); setState("done"); } else { setState("error"); setMsg(j.error || "Something went wrong"); }
   }
   if (state === "done") return <p className="text-sm text-gold">Thanks, you&apos;re subscribed.</p>;
   return (

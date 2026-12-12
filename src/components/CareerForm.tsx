@@ -1,6 +1,7 @@
 "use client";
 import SmsConsent from "./SmsConsent";
 import { useState } from "react";
+import { track } from "@/lib/tracking";
 import { BRANDS, CAMERAS, EXPERIENCE, RADIUS, ROLES, WORK_STATUS, AVAILABILITY, SHOOT_TYPES, DISQUALIFIERS, DISABILITY, NOT_ELIGIBLE, checkEligibility } from "@/lib/careers";
 import locations from "@/data/careerLocations.json";
 
@@ -31,6 +32,7 @@ export default function CareerForm() {
       const j = await res.json();
       if (res.status === 422) { setState("rejected"); return; }
       if (!res.ok) throw new Error(j.error || "Something went wrong");
+      track("career_application", { form_name: "career_form" });
       setState("sent");
     } catch (x) {
       setError(x instanceof Error ? x.message : "Something went wrong");

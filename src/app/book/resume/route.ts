@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (b.schedule.some((s) => isTooSoon(s.date, s.start || "00:00"))) return go(`/book?service=${b.service}${b.city_slug ? `&city=${b.city_slug}` : ""}`);
   const schedule = b.schedule.map((x) => `${x.date} ${x.start}-${x.end}${x.extraCrew ? ` +${x.extraCrew} crew` : ""}${x.venue ? ` @ ${x.venue}` : ""}`).join("; ");
   const md: Record<string, string> = {
-    booking_ref: b.ref, service: b.service_name, package: b.package ?? "", addon: b.addon ?? "", total: `$${b.total_cents / 100}`, schedule: schedule.slice(0, 480),
+    booking_ref: b.ref, service: b.service_name, service_slug: b.service, package: b.package ?? "", addon: b.addon ?? "", total: `$${b.total_cents / 100}`, schedule: schedule.slice(0, 480),
     city: b.city ?? "", venue_address: b.venue_address ?? "", customer_name: b.customer_name, customer_phone: b.phone ?? "", company: b.company ?? "", notes: (b.notes ?? "").slice(0, 480), resumed: "1",
   };
   const origin = process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin;

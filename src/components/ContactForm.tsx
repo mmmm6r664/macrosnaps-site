@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { track, setUserData } from "@/lib/tracking";
 
 export default function ContactForm({ defaultSubject = "", compact = false, showDate = true, messagePlaceholder, submitLabel = "Send" }: { defaultSubject?: string; compact?: boolean; showDate?: boolean; messagePlaceholder?: string; submitLabel?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -13,6 +14,8 @@ export default function ContactForm({ defaultSubject = "", compact = false, show
       const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, page: window.location.pathname }) });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Something went wrong");
+      setUserData({ email: String(data.email || ""), phone: String(data.phone || ""), firstName: String(data.firstName || ""), lastName: String(data.lastName || "") });
+      track("generate_lead", { form_name: "contact_form", lead_type: "contact" });
       setState("sent");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
